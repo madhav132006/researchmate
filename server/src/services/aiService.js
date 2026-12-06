@@ -6,6 +6,9 @@ import {
   summarizePaperFallback,
 } from './nlpFallback.js';
 
+const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash';
+const GEMINI_FALLBACK_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+
 function resolveProviderConfig(override = {}) {
   const geminiKey =
     override.provider === 'gemini' && override.apiKey
@@ -25,7 +28,7 @@ function resolveProviderConfig(override = {}) {
     return {
       provider: 'gemini',
       apiKey: geminiKey,
-      model: override.model || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+      model: override.model || process.env.GEMINI_MODEL || GEMINI_DEFAULT_MODEL,
     };
   }
   if (requestedProvider === 'openai' && openaiKey) {
@@ -41,7 +44,7 @@ function resolveProviderConfig(override = {}) {
       return {
         provider: 'gemini',
         apiKey: geminiKey,
-        model: override.model || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+        model: override.model || process.env.GEMINI_MODEL || GEMINI_DEFAULT_MODEL,
       };
     }
     if (openaiKey) {
@@ -68,7 +71,7 @@ function parseJsonResponse(rawText) {
 
 async function callLLMJson({ systemPrompt, userPrompt, config }) {
   if (config.provider === 'gemini') {
-    const candidateModels = [...new Set([config.model, 'gemini-3.5-flash', 'gemini-3.5-flash-lite'])];
+    const candidateModels = [...new Set([config.model, GEMINI_DEFAULT_MODEL, ...GEMINI_FALLBACK_MODELS])];
     let lastErr = null;
 
     for (const modelName of candidateModels) {

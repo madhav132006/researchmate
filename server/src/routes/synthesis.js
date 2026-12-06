@@ -25,7 +25,11 @@ router.post('/literature-review', async (req, res) => {
       return res.status(400).json({ error: 'projectId and at least one paperId are required.' });
     }
 
-    const papers = await Paper.find({ _id: { $in: paperIds }, userId: req.user._id }).lean();
+    const papers = await Paper.find({
+      _id: { $in: paperIds },
+      userId: req.user._id,
+      projectId,
+    }).lean();
     if (papers.length === 0) {
       return res.status(404).json({ error: 'No matching papers found.' });
     }

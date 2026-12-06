@@ -7,6 +7,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 
 import { connectDatabase } from './config/db.js';
+import mongoose from 'mongoose';
 import { getActiveAIStatus } from './services/aiService.js';
 import authRoutes from './routes/auth.js';
 import projectRoutes from './routes/projects.js';
@@ -21,6 +22,10 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 dotenv.config();
 
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  console.warn('[Security] JWT_SECRET is not set in production — using the insecure development fallback.');
+}
+
 export function createApp() {
   const app = express();
 
@@ -34,10 +39,12 @@ export function createApp() {
       apiKey: req.headers['x-ai-key'],
       model: req.headers['x-ai-model'],
     });
+    const dbState = mongoose.connection.readyState;
     res.json({
       status: 'ok',
       service: 'ResearchMate API',
       timestamp: new Date().toISOString(),
+      database: dbState === 1 ? 'connected' : 'disconnected',
       ai: aiStatus,
     });
   });

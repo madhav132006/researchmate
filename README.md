@@ -62,17 +62,38 @@ Covers health check, demo workspace seeding, PDF/text upload, summary/keyword/ga
 
 ---
 
-## Production Deployment (Render + MongoDB Atlas — Free Tier)
+## Deployment (Vercel + Render + MongoDB Atlas — Free Tier)
 
-1. **Create a MongoDB Atlas Cluster** (free M0 tier), create a database user, allow network access (`0.0.0.0/0` for Render), and copy your `MONGODB_URI`.
-2. **Push this project to GitHub**.
-3. **Deploy on Render**:
-   - Go to [Render Dashboard](https://dashboard.render.com/) -> **New +** -> **Blueprint** (or **Web Service**).
-   - Connect your GitHub repository — Render detects `render.yaml` automatically.
-   - Set environment variables:
-     - `MONGODB_URI`: your Atlas connection string
-     - `GEMINI_API_KEY` or `OPENAI_API_KEY` *(optional — works with built-in NLP engine even if omitted, or users can enter a key in the UI's AI Settings modal)*
-   - Click **Apply / Deploy**. Express automatically serves the built `client/dist` React app and `/api/*` endpoints from a single URL.
+The app deploys as **two services**: the React client + Express API can run as one Render service (`render.yaml`) **or** split — static frontend on **Vercel** and API on **Render**.
+
+### Prerequisites
+
+1. **MongoDB Atlas** (free M0): create a cluster, a database user, allow `0.0.0.0/0` in Network Access, and copy the `MONGODB_URI` connection string.
+2. **Push this repo to GitHub** (`git push origin main`).
+
+### Option A — All-in-one on Render (simplest)
+
+1. Render Dashboard → **New +** → **Blueprint** → connect the repo. Render reads `render.yaml` automatically.
+2. Set env vars: `MONGODB_URI` (required), `JWT_SECRET` (auto-generated), and optionally `GEMINI_API_KEY` / `OPENAI_API_KEY` / `AI_PROVIDER`.
+3. Deploy. Express serves the built React app and `/api/*` from a single URL.
+
+### Option B — Frontend on Vercel + API on Render
+
+1. **API on Render**: New Web Service → same repo → set:
+   - Build: `npm --prefix server install --omit=dev`
+   - Start: `npm --prefix server start`
+   - Env vars: `MONGODB_URI`, `JWT_SECRET`, `NODE_ENV=production`, optional AI keys.
+   - Note the service URL, e.g. `https://researchmate-api.onrender.com`.
+2. **Frontend on Vercel**: New Project → same repo → Framework preset **Vite** → set env var `VITE_API_URL=https://researchmate-api.onrender.com` → Deploy.
+   - `api/` is also wired as a Vercel serverless function, so Option C below works if you prefer one Vercel project.
+
+### Option C — Everything on Vercel
+
+1. Vercel → New Project → import repo (root directory = repo root).
+2. Env vars: `MONGODB_URI`, `JWT_SECRET`, `NODE_ENV=production`, optional `GEMINI_API_KEY` / `OPENAI_API_KEY`.
+3. Deploy. `vercel.json` builds `server` + `client`, serves `client/dist` statically, and routes `/api/*` to the serverless Express function in `api/index.js`.
+
+> **Note:** without `MONGODB_URI`, local dev auto-uses an in-memory MongoDB, but **production deploys require a real `MONGODB_URI`** (the server refuses to start otherwise). AI features work without API keys via the built-in extractive NLP engine, or users can enter a key in the UI's AI Settings modal.
 
 ### Docker Deployment
 

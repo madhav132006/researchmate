@@ -1,6 +1,7 @@
 import express from 'express';
 import { Note } from '../models/Note.js';
 import { Paper } from '../models/Paper.js';
+import { Project } from '../models/Project.js';
 import { requireAuth } from '../middleware/auth.js';
 import { runNoteOrDraftGeneration } from '../services/aiService.js';
 
@@ -24,6 +25,10 @@ router.post('/', async (req, res) => {
     const { projectId, paperId, topic, title, content, kind = 'topic-note', draftType = '', generate = false, instructions = '' } = req.body;
     if (!projectId || !topic?.trim()) {
       return res.status(400).json({ error: 'projectId and topic are required.' });
+    }
+    const project = await Project.findOne({ _id: projectId, userId: req.user._id }).select('_id');
+    if (!project) {
+      return res.status(404).json({ error: 'Target project not found.' });
     }
 
     let finalTitle = title?.trim() || topic.trim();
