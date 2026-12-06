@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: researchmate
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix server install --omit=dev && npm --prefix client install && npm --prefix client run build
+    startCommand: npm --prefix server start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
